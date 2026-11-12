@@ -1398,23 +1398,67 @@ async function renderChildAttendance(pid,coachMode=false,targetSelector='#conten
   const sunday=addDays(monday,6);
   const start=isoLocal(monday), end=isoLocal(sunday);
 
-  const events=state.events.filter(e=>e.event_date>=start&&e.event_date<=end)
+  const rawEvents=state.events
+    .filter(e=>e.event_date>=start&&e.event_date<=end)
     .sort((a,b)=>a.event_date.localeCompare(b.event_date)||(a.start_time||'').localeCompare(b.start_time||''));
 
+  // Côté parent, plusieurs matchs programmés le même jour représentent une seule
+  // disponibilité : les coachs feront ensuite la répartition équipe A / équipe B.
+  const displayEvents=[];
+  const matchGroups=new Map();
+
+  rawEvents.forEach(e=>{
+    if(e.type!=='match'){
+      displayEvents.push({...e,_eventIds:[e.id],_displayKey:e.id,_matchDay:false});
+      return;
+    }
+
+    const key=`matchday-${e.event_date}`;
+    if(!matchGroups.has(key)){
+      const grouped={
+        ...e,
+        id:key,
+        title:'Match',
+        start_time:null,
+        meeting_time:null,
+        opponent:null,
+        location:null,
+        address:null,
+        notes:null,
+        _eventIds:[],
+        _displayKey:key,
+        _matchDay:true
+      };
+      matchGroups.set(key,grouped);
+      displayEvents.push(grouped);
+    }
+    matchGroups.get(key)._eventIds.push(e.id);
+  });
+
   let avail=[];
-  if(events.length){
+  if(rawEvents.length){
     const {data,error}=await sb.from('availability').select('*')
       .eq('player_id',pid)
-      .in('event_id',events.map(e=>e.id));
+      .in('event_id',rawEvents.map(e=>e.id));
     if(error) toast(error.message,false);
     avail=data||[];
   }
   const amap=new Map(avail.map(x=>[x.event_id,x]));
 
+  const mergedAvailabilityFor=group=>{
+    const rows=group._eventIds
+      .map(id=>amap.get(id))
+      .filter(Boolean)
+      .sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||'')));
+
+    if(!rows.length)return null;
+    return rows[0];
+  };
+
   // Côté parent uniquement : récupère les statuts de toute l'équipe pour la semaine,
   // sans exposer les commentaires privés des autres familles.
   let teamAvailability=[];
-  if(!coachMode && events.length){
+  if(!coachMode && rawEvents.length){
     const {data,error}=await sb.rpc('parent_week_availability',{
       p_start:start,
       p_end:end
@@ -1424,7 +1468,7 @@ async function renderChildAttendance(pid,coachMode=false,targetSelector='#conten
   }
 
   const teamPresenceHTML=()=>{
-    if(coachMode || !events.length)return '';
+    if(coachMode || !displayEvents.length)return '';
 
     const byEvent=new Map();
     teamAvailability.forEach(a=>{
@@ -1437,22 +1481,34 @@ async function renderChildAttendance(pid,coachMode=false,targetSelector='#conten
         <div class="section-head">
           <div>
             <h3>Présences de l'équipe</h3>
-            <span class="muted">Vue de la semaine · uniquement Présent / Absent.</span>
+            <span class="muted">Vue de la semaine · les matchs A/B du même jour sont regroupés.</span>
           </div>
         </div>
         <div class="parent-team-presence-grid">
-          ${events.map(e=>{
-            const rows=byEvent.get(e.id)||[];
-            const presentIds=new Set(rows.filter(x=>x.status==='present').map(x=>x.player_id));
-            const absentIds=new Set(rows.filter(x=>x.status==='absent').map(x=>x.player_id));
+          ${displayEvents.map(e=>{
+            const mergedByPlayer=new Map();
+
+            e._eventIds.forEach(eventId=>{
+              (byEvent.get(eventId)||[]).forEach(row=>{
+                const current=mergedByPlayer.get(row.player_id);
+                // En cas d'ancienne donnée incohérente entre A/B, on privilégie
+                // "Absent" pour éviter de considérer un joueur disponible à tort.
+                if(!current || row.status==='absent'){
+                  mergedByPlayer.set(row.player_id,row.status);
+                }
+              });
+            });
+
+            const presentIds=new Set([...mergedByPlayer.entries()].filter(([,s])=>s==='present').map(([id])=>id));
+            const absentIds=new Set([...mergedByPlayer.entries()].filter(([,s])=>s==='absent').map(([id])=>id));
             const presents=state.players.filter(p=>presentIds.has(p.id));
             const absents=state.players.filter(p=>absentIds.has(p.id));
 
             return `<div class="panel parent-team-presence-card">
               <div class="parent-team-presence-event">
                 <div>
-                  <strong>${esc(e.title)}</strong>
-                  <small>${fmtFullDate(e.event_date)}${timeShort(e.start_time)?` · ${timeShort(e.start_time)}`:''}</small>
+                  <strong>${esc(e._matchDay?'Match':e.title)}</strong>
+                  <small>${fmtFullDate(e.event_date)}${!e._matchDay&&timeShort(e.start_time)?` · ${timeShort(e.start_time)}`:''}</small>
                 </div>
                 ${eventTypePill(e.type)}
               </div>
@@ -1486,23 +1542,31 @@ async function renderChildAttendance(pid,coachMode=false,targetSelector='#conten
     <div class="notice"><strong>${esc(child?.first_name||'Votre enfant')}</strong> · indiquez Présent ou Absent pour chaque événement de la semaine.</div>
 
     <div class="parent-presence-list">
-      ${events.length?events.map(e=>{
-        const a=amap.get(e.id);
-        return `<div class="parent-presence-card">
+      ${displayEvents.length?displayEvents.map(e=>{
+        const a=mergedAvailabilityFor(e);
+        return `<div class="parent-presence-card ${e._matchDay?'parent-matchday-card':''}">
           <div class="parent-presence-info">
-            <div class="event-title"><h4>${esc(e.title)}</h4>${eventTypePill(e.type)}</div>
+            <div class="event-title"><h4>${esc(e._matchDay?'Match':e.title)}</h4>${eventTypePill(e.type)}</div>
             <div class="event-meta">
               <span>📅 ${fmtFullDate(e.event_date)}</span>
-              <span>🕒 ${timeShort(e.start_time)||'Heure à préciser'}</span>
-              ${e.opponent?`<span>⚽ ${esc(e.opponent)}</span>`:''}
-              ${e.location?`<span>📍 ${esc(e.location)}</span>`:''}
+              ${e._matchDay
+                ? `<span>⚽ Match U10 · équipe A/B déterminée ensuite par les coachs</span>`
+                : `<span>🕒 ${timeShort(e.start_time)||'Heure à préciser'}</span>
+                   ${e.opponent?`<span>⚽ ${esc(e.opponent)}</span>`:''}
+                   ${e.location?`<span>📍 ${esc(e.location)}</span>`:''}`}
             </div>
           </div>
-          <div class="parent-choice" data-child-event="${e.id}">
+          <div class="parent-choice"
+               data-child-event="${esc(e._displayKey)}"
+               data-child-events="${esc(e._eventIds.join(','))}">
             <button class="parent-choice-btn present ${a?.status==='present'?'selected':''}" data-status="present">✓ Présent</button>
             <button class="parent-choice-btn absent ${a?.status==='absent'?'selected':''}" data-status="absent">✕ Absent</button>
           </div>
-          <input class="parent-presence-comment" data-child-comment="${e.id}" value="${esc(a?.comment||'')}" placeholder="Remarque éventuelle / raison d'absence" />
+          <input class="parent-presence-comment"
+                 data-child-comment="${esc(e._displayKey)}"
+                 data-child-events="${esc(e._eventIds.join(','))}"
+                 value="${esc(a?.comment||'')}"
+                 placeholder="Remarque éventuelle / raison d'absence" />
         </div>`;
       }).join(''):'<div class="empty panel">Aucun événement prévu cette semaine.</div>'}
     </div>
@@ -1520,44 +1584,56 @@ async function renderChildAttendance(pid,coachMode=false,targetSelector='#conten
 
   $$('[data-child-event] .parent-choice-btn',target).forEach(b=>b.onclick=async()=>{
     const wrap=b.closest('[data-child-event]');
-    const eventId=wrap.dataset.childEvent;
+    const displayKey=wrap.dataset.childEvent;
+    const eventIds=(wrap.dataset.childEvents||'').split(',').filter(Boolean);
     const status=b.dataset.status;
-    const comment=$(`[data-child-comment="${eventId}"]`,target)?.value.trim()||null;
+    const comment=$(`[data-child-comment="${displayKey}"]`,target)?.value.trim()||null;
+
     $$('button',wrap).forEach(x=>x.classList.remove('selected'));
     b.classList.add('selected');
 
-    const {error}=await sb.from('availability').upsert({
+    const rows=eventIds.map(eventId=>({
       event_id:eventId,
       player_id:pid,
       status,
       comment,
       set_by:state.user.id,
       updated_at:new Date().toISOString()
-    },{onConflict:'event_id,player_id'});
+    }));
+
+    const {error}=await sb.from('availability').upsert(rows,{onConflict:'event_id,player_id'});
 
     if(error){
       b.classList.remove('selected');
       return toast(error.message,false);
     }
+
     toast(status==='present'?'Présence enregistrée':'Absence enregistrée');
     if(!coachMode) await renderParentAttendance();
   });
 
   $$('.parent-presence-comment',target).forEach(inp=>inp.onchange=async()=>{
-    const eventId=inp.dataset.childComment;
-    const current=amap.get(eventId);
-    const selected=$(`[data-child-event="${eventId}"] .parent-choice-btn.selected`,target);
-    const status=selected?.dataset.status||current?.status;
+    const displayKey=inp.dataset.childComment;
+    const eventIds=(inp.dataset.childEvents||'').split(',').filter(Boolean);
+    const selected=$(`[data-child-event="${displayKey}"] .parent-choice-btn.selected`,target);
+
+    let status=selected?.dataset.status;
+    if(!status){
+      const group=displayEvents.find(e=>e._displayKey===displayKey);
+      status=group?mergedAvailabilityFor(group)?.status:null;
+    }
     if(!status)return;
 
-    const {error}=await sb.from('availability').upsert({
+    const rows=eventIds.map(eventId=>({
       event_id:eventId,
       player_id:pid,
       status,
       comment:inp.value.trim()||null,
       set_by:state.user.id,
       updated_at:new Date().toISOString()
-    },{onConflict:'event_id,player_id'});
+    }));
+
+    const {error}=await sb.from('availability').upsert(rows,{onConflict:'event_id,player_id'});
 
     if(error)return toast(error.message,false);
     toast('Remarque enregistrée');
@@ -2746,6 +2822,41 @@ async function matchLineupModal(match){
 
   const chosen=new Set((sel||[]).map(x=>x.player_id));
 
+  // Si deux équipes jouent le même jour, indique clairement les joueurs déjà
+  // sélectionnés dans l'autre composition.
+  const sameDayMatches=state.events.filter(e=>
+    e.type==='match' &&
+    e.event_date===match.event_date &&
+    e.id!==match.id
+  );
+
+  const otherMatchByPlayer=new Map();
+
+  if(sameDayMatches.length){
+    const otherIds=sameDayMatches.map(e=>e.id);
+    const {data:otherRows,error:otherError}=await sb.from('match_players')
+      .select('event_id,player_id')
+      .in('event_id',otherIds);
+
+    if(otherError){
+      console.warn('Compositions des autres matchs du jour',otherError);
+    }else{
+      (otherRows||[]).forEach(row=>{
+        const otherMatch=sameDayMatches.find(e=>e.id===row.event_id);
+        if(!otherMatch)return;
+
+        const label=otherMatch.opponent
+          ? `vs ${otherMatch.opponent}`
+          : (otherMatch.title||'autre match');
+
+        if(!otherMatchByPlayer.has(row.player_id)){
+          otherMatchByPlayer.set(row.player_id,[]);
+        }
+        otherMatchByPlayer.get(row.player_id).push(label);
+      });
+    }
+  }
+
   // Réponses des parents pour CE match, afin d'éviter de convoquer
   // par erreur un joueur annoncé absent.
   const {data:availabilityRows,error:availabilityError}=await sb.from('availability')
@@ -2774,14 +2885,18 @@ async function matchLineupModal(match){
         const parentStatus=availabilityByPlayer.get(p.id);
         const isAbsent=parentStatus==='absent';
         const isPresent=parentStatus==='present';
+        const otherMatches=otherMatchByPlayer.get(p.id)||[];
+        const alreadySelected=otherMatches.length>0;
         return `<button type="button"
-          class="player-check ${chosen.has(p.id)?'present':''} ${isAbsent?'parent-absent':''}"
+          class="player-check ${chosen.has(p.id)?'present':''} ${isAbsent?'parent-absent':''} ${alreadySelected?'already-other-match':''}"
           data-lineup-player="${p.id}"
-          data-parent-status="${parentStatus||''}">
+          data-parent-status="${parentStatus||''}"
+          data-other-match="${esc(otherMatches.join(' / '))}">
           <span class="check-dot">${chosen.has(p.id)?'✓':''}</span>
           <span class="lineup-player-label">
             <strong>${esc(p.first_name)}</strong>
             ${isAbsent?'<small class="lineup-parent-absent">✕ Absent</small>':isPresent?'<small class="lineup-parent-present">✓ Présent</small>':''}
+            ${alreadySelected?`<small class="lineup-other-match">⚠ Déjà sélectionné · ${esc(otherMatches.join(' / '))}</small>`:''}
           </span>
         </button>`;
       }).join('')}
@@ -2803,6 +2918,14 @@ async function matchLineupModal(match){
       const player=state.players.find(p=>p.id===b.dataset.lineupPlayer);
       const ok=window.confirm(
         `${player?.first_name||'Ce joueur'} a été indiqué absent par ses parents pour ce match.\n\nVoulez-vous quand même le sélectionner ?`
+      );
+      if(!ok)return;
+    }
+
+    if(selecting && b.dataset.otherMatch){
+      const player=state.players.find(p=>p.id===b.dataset.lineupPlayer);
+      const ok=window.confirm(
+        `${player?.first_name||'Ce joueur'} est déjà sélectionné dans un autre match le même jour (${b.dataset.otherMatch}).\n\nVoulez-vous quand même le sélectionner aussi ici ?`
       );
       if(!ok)return;
     }

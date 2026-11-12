@@ -1900,3 +1900,28 @@ body{
 .pasta-home-reminder{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border-radius:16px;margin:0 0 16px}.pasta-home-reminder>div{display:grid;gap:3px}.pasta-home-reminder small{font-weight:900}.pasta-home-reminder span{color:var(--muted)}.pasta-home-reserve{background:rgba(28,173,82,.09);border:1px solid rgba(28,173,82,.28)}.pasta-home-payment{background:rgba(220,65,65,.09);border:1px solid rgba(220,65,65,.30)}.pasta-home-declared{background:rgba(255,180,45,.08);border:1px solid rgba(255,180,45,.26)}
 .pasta-coach-stats{margin-bottom:16px}.pasta-stat-money{font-size:1.1rem!important}.pasta-summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.pasta-summary-grid>div{display:flex;justify-content:space-between;gap:10px;padding:11px;border-radius:12px;background:rgba(255,255,255,.04)}.pasta-summary-grid .grand{background:rgba(28,173,82,.10);border:1px solid rgba(28,173,82,.2)}.pasta-summary-grid strong{font-size:1.05rem}.pasta-payment-overview{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}.pasta-coach-table td{vertical-align:middle}.coach-edit-pasta{margin-bottom:14px}
 @media(max-width:760px){.pasta-layout{grid-template-columns:1fr}.pasta-summary-grid{grid-template-columns:1fr 1fr}.pasta-home-reminder{align-items:flex-start;flex-direction:column}.pasta-home-reminder .btn{width:100%}.pasta-hero{align-items:flex-start;flex-direction:column}}@media(max-width:480px){.pasta-summary-grid{grid-template-columns:1fr}}
+
+
+/* === v46 équipes A/B : match unique parent + alerte double sélection === */
+.parent-matchday-card{
+  border-color:rgba(85,160,255,.30);
+}
+.parent-matchday-card .event-meta span:last-child{
+  color:#a9cfff;
+  font-weight:700;
+}
+.lineup-other-match{
+  color:#ffd27a;
+  font-size:.72rem;
+  font-weight:900;
+  line-height:1.15;
+}
+.player-check.already-other-match{
+  border-color:rgba(255,190,60,.52);
+  background:rgba(255,190,60,.08);
+}
+.player-check.already-other-match.present{
+  box-shadow:
+    inset 0 0 0 1px rgba(255,190,60,.30),
+    0 0 0 1px rgba(255,190,60,.12);
+}

@@ -635,3 +635,23 @@ Aucun SQL supplémentaire.
 - L'export coach devient **Exporter le récap PDF**.
 - Le document A4 paysage comprend le logo, les totaux du bon, le détail par joueur, les montants et l'état des paiements.
 - Le document s'ouvre dans une vue dédiée avec un bouton **Enregistrer / imprimer en PDF** utilisant la fonction PDF native du navigateur.
+
+
+## v46 — Équipes A/B : disponibilité unique + contrôle des compositions
+Aucun SQL supplémentaire.
+
+### Côté parents
+- si deux (ou plusieurs) matchs sont programmés le même jour, ils sont regroupés en **une seule ligne “Match”** dans Présences ;
+- aucune équipe A/B, adversaire ou heure spécifique n'est affiché à ce stade ;
+- le parent répond une seule fois **Présent / Absent** ;
+- cette réponse est automatiquement appliquée à tous les matchs U10 programmés ce jour-là ;
+- la remarque éventuelle est également synchronisée sur les deux matchs ;
+- la liste hebdomadaire Présents / Absents regroupe elle aussi les matchs du même jour.
+
+### Côté coachs
+- les matchs A et B restent deux événements séparés dans Matchs et dans les compositions ;
+- lorsqu'un joueur est déjà sélectionné dans un autre match le même jour, sa case affiche clairement **⚠ Déjà sélectionné** avec l'autre match ;
+- s'il est quand même sélectionné dans le second match, une confirmation est demandée ;
+- l'alerte d'absence parent de la v41 reste active en parallèle.
+
+Cela permet aux parents de donner uniquement la disponibilité du joueur, puis aux coachs de décider ensuite de la répartition A/B.
