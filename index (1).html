@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#1cad52" />
+  <title>U10 Herseaux</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=16" />
+  <link rel="apple-touch-icon-precomposed" href="./apple-touch-icon-precomposed.png?v=16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="U10 Herseaux" />
+<link rel="stylesheet" href="styles.css" />
+<style>
+/* V47 — module Équipements, styles isolés */
+.r47-eq{display:grid;gap:14px;max-width:1100px;margin:auto}
+.r47-eq h3,.r47-eq h4,.r47-eq p{margin:0}
+.r47-eq .panel{padding:16px;min-width:0}
+.r47-hero{display:flex;align-items:center;justify-content:space-between;gap:14px;border:1px solid #2d7549;border-radius:16px;background:linear-gradient(120deg,#14532d,#176e3d);padding:18px;color:white}
+.r47-hero small{display:block;color:#ceead7;letter-spacing:.07em;font-weight:700;font-size:.73rem;margin-bottom:8px}
+.r47-hero h3{font-size:1.55rem;line-height:1.2;color:white;margin-bottom:7px}
+.r47-hero p{color:#e4f6e8;font-size:.94rem;line-height:1.5}
+.r47-hero img{width:clamp(85px,24vw,140px);height:auto;max-height:180px;object-fit:contain;background:white;border-radius:12px;padding:5px}
+.r47-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.r47-stats .panel{padding:12px}.r47-stats strong{display:block;font-size:1.65rem;line-height:1.2}.r47-stats small{font-size:.77rem}
+.r47-size-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.r47-size-grid label{display:flex;align-items:center;justify-content:center;min-height:54px;border:1px solid #758579;border-radius:10px;font-weight:700;cursor:pointer;position:relative}
+.r47-size-grid input{position:absolute;opacity:0;width:1px;height:1px}
+.r47-size-grid label:has(input:checked){background:#197044;color:white;border-color:#45be76;box-shadow:0 0 0 2px #45be76}
+.r47-size-grid label:has(input:focus-visible){outline:3px solid #45be76;outline-offset:3px}
+.r47-size-grid label:has(input:disabled){cursor:default;opacity:.8}
+.r47-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.r47-actions .btn{min-height:40px}
+.r47-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px;margin-top:12px}
+.r47-counts div{border:1px solid #75857966;border-radius:10px;padding:10px;text-align:center}.r47-counts strong{display:block;font-size:1.3rem}
+.r47-row{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid #75857944}.r47-row:last-child{border-bottom:0}.r47-row>div:first-child{min-width:0;overflow-wrap:anywhere}.r47-row .btn{flex:none}.r47-row small{display:block;margin-top:3px}
+.r47-home{margin:0 0 14px;padding:15px;border:1px solid #2a9d55;border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:12px}.r47-home strong{display:block;margin-bottom:4px}.r47-home .btn{flex-shrink:0}
+.r47-progress{height:9px;background:#75857955;border-radius:10px;overflow:hidden}.r47-progress span{display:block;height:100%;background:#21a65c}
+@media(max-width:520px){.r47-hero{padding:14px}.r47-hero h3{font-size:1.25rem}.r47-home{align-items:stretch;flex-direction:column}.r47-actions .btn{flex:1 1 auto}.r47-stats .panel{padding:9px}.r47-stats strong{font-size:1.35rem}}
+@media print{body.r47-print *{visibility:hidden!important}body.r47-print #content,body.r47-print #content *{visibility:visible!important;color:#111!important}body.r47-print #content{position:absolute;left:0;top:0;width:100%;background:#fff!important;padding:0!important}body.r47-print .r47-no-print{display:none!important}body.r47-print .r47-row{break-inside:avoid}body.r47-print .panel{background:white!important;box-shadow:none!important;border:1px solid #ccc!important}body.r47-print .r47-progress{display:none}}
+</style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <section id="authView" class="auth-shell">
+    <div class="auth-card">
+      <img src="./logo.png" class="auth-logo" alt="Royale Union Sportive Herseautoise" />
+      <h1>U10 HERSEAUX</h1>
+      <p class="muted">Calendrier · Présences · Messages · Équipe U10</p>
+
+      <div id="setupWarning" class="notice warning hidden">
+        La connexion Supabase n'est pas configurée.
+      </div>
+
+      <form id="identityForm" class="stack">
+        <label>Qui êtes-vous ?
+          <select id="identitySelect" required>
+            <option value="">Choisir dans la liste…</option>
+            <optgroup label="Coachs">
+              <option value="coach-nicolas">VINDEVOGEL Nicolas</option>
+              <option value="coach-thibaut">THERY Thibault</option>
+              <option value="coach-maxime">DELANNOY Maxime</option>
+            </optgroup>
+            <optgroup label="Joueurs / parents">
+              <option value="" disabled>Chargement des joueurs…</option>
+            </optgroup>
+          </select>
+        </label>
+
+        <div id="parentPending" class="notice hidden">
+          <strong>Accès parent</strong><br>
+          À la première connexion, choisissez un code personnel à 6 chiffres. Ce code sera ensuite utilisé pour retrouver l'accès à votre enfant.
+        </div>
+
+        <div id="pinArea" class="stack hidden">
+          <p id="pinHelp" class="muted"></p>
+          <label>Code personnel à 6 chiffres
+            <input id="pinInput" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required />
+          </label>
+          <label id="pinConfirmLabel" class="hidden">Confirmer le code
+            <input id="pinConfirm" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" />
+          </label>
+          <button id="identitySubmit" class="btn primary" type="submit">Se connecter</button>
+        </div>
+      </form>
+
+      <p class="muted" style="margin-top:16px;font-size:.9rem">
+        Sur votre téléphone, la session reste enregistrée : vous ne devrez normalement plus saisir le code à chaque ouverture.
+      </p>
+    </div>
+  </section>
+
+  <div id="appView" class="app hidden">
+    <div id="appUpdateBanner" class="app-update-banner hidden" role="status">
+      <div id="appUpdateText" class="app-update-text"></div>
+      <div class="app-update-actions">
+        <button id="appUpdateLater" class="btn ghost small" type="button">Plus tard</button>
+        <button id="appUpdateNow" class="btn primary small" type="button">Mettre à jour</button>
+      </div>
+    </div>
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">
+        <img src="./logo.png" alt="Logo" />
+        <div><strong>U10 HERSEAUX</strong><small id="seasonLabel">2026-2027</small></div>
+      </div>
+      <nav id="nav"></nav>
+      <div class="side-bottom">
+        <button id="installBtn" class="btn install hidden">Installer l'application</button>
+        <div id="userCard" class="user-card"></div>
+        <button id="logoutBtn" class="btn ghost full">Déconnexion</button>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <button id="menuBtn" class="icon-btn">☰</button>
+        <div><h2 id="pageTitle">Tableau de bord</h2><p id="pageSubtitle" class="muted"></p></div>
+        <div id="syncState" class="sync">● En ligne</div>
+      </header>
+      <div id="content" class="content"></div>
+    </main>
+  </div>
+
+
+  <div id="installOnboarding" class="install-onboarding hidden" aria-hidden="true">
+    <div class="install-onboarding-card">
+      <button id="installOnboardingClose" class="install-onboarding-close" type="button" aria-label="Fermer">×</button>
+      <img src="./logo.png" alt="U10 Herseaux" class="install-onboarding-logo" />
+      <div id="installOnboardingBody"></div>
+    </div>
+  </div>
+
+  <div id="modal" class="modal hidden"><div class="modal-card"><button id="modalClose" class="modal-close">×</button><div id="modalBody"></div></div></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script>
+/* V47 — module indépendant, utilise les sessions et les droits existants */
+(function(){
+  'use strict';
+  const PAGE='equipment';
+  const CHILD=['128','140','152','164'];
+  const ADULT=['S','M','L','XL','XXL','3XL','4XL'];
+  const SIZES=[...CHILD,...ADULT];
+  const photo='data:image/webp;base64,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';
+  const navEntry=[PAGE,'🧥','Équipements'];
+  for(const nav of [NAV_COACH,NAV_PARENT]){
+    if(!nav.some(x=>x[0]===PAGE)){
+      const pos=nav.findIndex(x=>x[0]==='pasta');
+      nav.splice(pos<0?nav.length:pos,0,navEntry.slice());
+    }
+  }
+  let visit=0;
+  const context=()=>({team:state.team?.id,user:state.user?.id,player:state.parentPlayerId,coach:isCoach()});
+  const valid=(c,t)=>visit===t&&state.team?.id===c.team&&state.user?.id===c.user&&state.parentPlayerId===c.player&&isCoach()===c.coach;
+  function fail(error){if(error)throw new Error(error.message||String(error));}
+  async function campaign(c){
+    const {data,error}=await sb.from('jacket_campaigns').select('is_open').eq('team_id',c.team).maybeSingle();
+    fail(error);if(!data)throw new Error('La campagne n’est pas encore initialisée.');return data.is_open;
+  }
+  async function own(c){
+    if(!c.player)throw new Error('Aucun enfant lié à cet accès.');
+    const {data,error}=await sb.from('jacket_sizes').select('size,updated_at').eq('team_id',c.team).eq('player_id',c.player).maybeSingle();
+    fail(error);return data;
+  }
+  async function save(c,pid,size){
+    if(!SIZES.includes(size))throw new Error('Choisissez une taille valide.');
+    if(!c.coach&&pid!==c.player)throw new Error('Accès non autorisé.');
+    const {data,error}=await sb.from('jacket_sizes').upsert({player_id:pid,team_id:c.team,size,updated_at:new Date().toISOString()},{onConflict:'player_id'}).select('player_id,size').single();
+    fail(error);if(!data||data.size!==size)throw new Error('Enregistrement non confirmé.');
+  }
+  const labelSize=s=>CHILD.includes(s)?s+' cm':s+' adulte';
+  const name=p=>[p?.first_name,p?.last_name].filter(Boolean).join(' ');
+  function choices(selected,disabled=false){
+    const group=(arr)=>'<div class="r47-size-grid">'+arr.map(s=>`<label><input type="radio" name="r47Size" value="${s}" ${s===selected?'checked':''} ${disabled?'disabled':''} required><span>${s}</span></label>`).join('')+'</div>';
+    return '<strong>Tailles enfant (cm)</strong>'+group(CHILD)+'<details '+(ADULT.includes(selected)?'open':'')+'><summary>Tailles adultes si nécessaire</summary>'+group(ADULT)+'</details>';
+  }
+  function showError(err,c,t){if(!valid(c,t))return;$('#content').innerHTML=`<div class="notice warning">${esc(err.message||err)}<br><button class="btn secondary" id="r47Retry">Réessayer</button></div>`;$('#r47Retry').onclick=()=>go(PAGE);}
+  async function parentPage(c,t){
+    const [open,r]=await Promise.all([campaign(c),own(c)]);
+    if(!valid(c,t))return;
+    const player=state.players.find(p=>p.id===c.player);
+    $('#content').innerHTML=`<div class="r47-eq">
+      <div class="r47-hero"><div><small>RUSH U10 · SPONSORING 2026-2027</small><h3>Ma doudoune offerte</h3><p>Grâce à nos sponsors, chaque joueur reçoit une doudoune et une gourde personnalisées.</p></div><img src="${photo}" alt="JAKO Veste de Stade noire 7210"></div>
+      <div class="panel stack"><h3>${esc(player?.first_name||'Votre enfant')}</h3><p class="muted">JAKO 7210-800 · Noir · Prénom, logo du club et sponsors.</p>
+      ${r?`<div class="notice"><strong>✓ Taille enregistrée : ${esc(labelSize(r.size))}</strong></div>`:'<div class="notice warning">Taille à renseigner.</div>'}
+      ${!open?'<div class="notice">La commande est clôturée. Pour une modification, contactez un coach.</div>':''}
+      <form id="r47ParentForm" class="stack"><h4>Choisissez la taille</h4>${choices(r?.size,!open)}
+      ${open?'<button class="btn primary full" type="submit">'+(r?'Modifier ma taille':'Valider ma taille')+'</button>':''}</form>
+      <p class="muted">Une seule réponse par enfant. Les tailles peuvent être modifiées jusqu’à la clôture de la commande.</p></div></div>`;
+    if(open)$('#r47ParentForm').onsubmit=async e=>{
+      e.preventDefault();const btn=e.submitter;const size=new FormData(e.currentTarget).get('r47Size');
+      if(!SIZES.includes(size))return toast('Choisissez une taille.',false);
+      setBusy(btn,true);
+      try{await save(c,c.player,size);if(valid(c,t)){toast('Taille enregistrée !');await parentPage(c,t);}}
+      catch(err){if(valid(c,t))toast(err.message,false);}finally{setBusy(btn,false);}
+    };
+  }
+  async function coachData(c){
+    const [open,p,r]=await Promise.all([campaign(c),sb.from('players').select('id,first_name,last_name').eq('team_id',c.team).eq('active',true).order('first_name').order('last_name'),sb.from('jacket_sizes').select('player_id,size,updated_at').eq('team_id',c.team)]);
+    fail(p.error);fail(r.error);
+    const byId=new Map((r.data||[]).map(x=>[x.player_id,x]));
+    const rows=(p.data||[]).map(x=>({...x,size:byId.get(x.id)?.size||'',updated_at:byId.get(x.id)?.updated_at||null}));
+    return {open,rows};
+  }
+  function exportCSV(rows){
+    const field=v=>{let s=String(v??'');if(/^[\s\u0000-\u001f]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+    const lines=[['Prénom','Nom','Taille','Statut'],...rows.map(r=>[r.first_name,r.last_name,r.size,r.size?'Confirmé':'En attente']),[],['Taille','Quantité'],...SIZES.map(s=>[s,rows.filter(r=>r.size===s).length])];
+    const blob=new Blob(['\uFEFF'+lines.map(x=>x.map(field).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8;'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='RUSH_U10_Tailles_Doudounes.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  }
+  function printList(){document.body.classList.add('r47-print');try{window.print();}finally{document.body.classList.remove('r47-print');}}
+  async function coachPage(c,t){
+    const {open,rows}=await coachData(c);if(!valid(c,t))return;
+    const n=rows.length,done=rows.filter(x=>x.size).length,pct=n?Math.round(done*100/n):0;
+    $('#content').innerHTML=`<div class="r47-eq">
+      <div class="panel stack"><div class="section-head"><div><h3>Commande des doudounes</h3><p class="muted">JAKO 7210-800 · Saison 2026-2027</p></div><span class="pill ${open?'green':'gray'}">${open?'Ouverte':'Clôturée'}</span></div>
+      <div class="r47-actions r47-no-print"><button class="btn secondary" id="r47Refresh">Actualiser</button><button class="btn secondary" id="r47Export">Exporter CSV / Excel</button><button class="btn secondary" id="r47Print">Imprimer / PDF</button><button class="btn ${open?'danger':'primary'}" id="r47Toggle">${open?'Clôturer':'Rouvrir'}</button></div></div>
+      <div class="r47-stats"><div class="panel"><small>Joueurs</small><strong>${n}</strong></div><div class="panel"><small>Réponses reçues</small><strong>${done}</strong></div><div class="panel"><small>En attente</small><strong>${n-done}</strong></div></div>
+      <div class="r47-progress" aria-label="${pct}% de réponses"><span style="width:${pct}%"></span></div>
+      <div class="panel"><h3>Quantités à commander</h3><div class="r47-counts">${SIZES.filter(s=>CHILD.includes(s)||rows.some(r=>r.size===s)).map(s=>`<div><small>${s}</small><strong>${rows.filter(r=>r.size===s).length}</strong></div>`).join('')}</div></div>
+      <div class="panel stack"><h3>Liste des joueurs</h3><label class="r47-no-print">Afficher<select id="r47Filter"><option value="all">Tous les joueurs</option><option value="pending">Sans réponse</option><option value="done">Confirmés</option></select></label>
+      <div id="r47Rows"></div></div></div>`;
+    function draw(filter='all'){
+      const list=rows.filter(r=>filter==='all'||(filter==='pending'?!r.size:!!r.size));
+      $('#r47Rows').innerHTML=list.length?list.map(r=>`<div class="r47-row"><div><strong>${esc(name(r))}</strong><small class="muted">${r.size?'Taille '+esc(labelSize(r.size)):'En attente de réponse'}</small></div><span class="pill ${r.size?'green':'orange'}">${r.size?esc(r.size):'À faire'}</span><button class="btn ghost small r47-no-print" data-r47-edit="${esc(r.id)}">${r.size?'Modifier':'Saisir'}</button></div>`).join(''):'<p class="muted">Aucun joueur dans cette sélection.</p>';
+      $$('[data-r47-edit]').forEach(b=>b.onclick=()=>editCoach(c,t,rows.find(r=>r.id===b.dataset.r47Edit)));
+    }
+    draw();$('#r47Filter').onchange=e=>draw(e.target.value);
+    $('#r47Refresh').onclick=()=>go(PAGE);$('#r47Export').onclick=()=>exportCSV(rows);$('#r47Print').onclick=()=>{draw();$('#r47Filter').value='all';printList();};
+    $('#r47Toggle').onclick=async e=>{
+      if(!confirm(open?'Clôturer la commande ? Les parents ne pourront plus modifier leurs tailles.':'Rouvrir la commande pour les parents ?'))return;
+      const btn=e.currentTarget;setBusy(btn,true);
+      try{const {data,error}=await sb.from('jacket_campaigns').update({is_open:!open}).eq('team_id',c.team).select('is_open').single();fail(error);if(!data||data.is_open===open)throw new Error('Modification non confirmée.');if(valid(c,t)){toast(open?'Commande clôturée':'Commande rouverte');await coachPage(c,t);}}
+      catch(err){if(valid(c,t))toast(err.message,false);}finally{setBusy(btn,false);}
+    };
+  }
+  function editCoach(c,t,r){
+    if(!r||!c.coach)return;
+    openModal(`<h2> Taille de ${esc(name(r))}</h2><form id="r47CoachForm" class="stack">${choices(r.size)}<button class="btn primary" type="submit">Enregistrer</button></form>`);
+    $('#r47CoachForm').onsubmit=async e=>{
+      e.preventDefault();const btn=e.submitter;const size=new FormData(e.currentTarget).get('r47Size');if(!SIZES.includes(size))return toast('Choisissez une taille.',false);
+      setBusy(btn,true);try{await save(c,r.id,size);if(valid(c,t)){closeModal();toast('Taille enregistrée');await coachPage(c,t);}}catch(err){if(valid(c,t))toast(err.message,false);}finally{setBusy(btn,false);}
+    };
+  }
+  async function reminder(c,t){
+    try{const [open,r]=await Promise.all([campaign(c),own(c)]);if(!valid(c,t)||state.page!=='dashboard'||!open||r)return;
+      const target=$('#content');if(!target||$('#r47Home'))return;
+      target.insertAdjacentHTML('afterbegin','<div class="r47-home" id="r47Home"><div><strong>🧥 Doudoune offerte par nos sponsors</strong><span>Merci de renseigner la taille de votre enfant.</span></div><button class="btn primary" id="r47HomeButton">Choisir la taille</button></div>');$('#r47HomeButton').onclick=()=>go(PAGE);
+    }catch(err){console.warn('Équipements : rappel indisponible',err);}
+  }
+  // Ajout d'une route sans remplacer les autres écrans.
+  const originalGo=go;
+  go=async function(page){
+    const t=++visit;
+    if(page!==PAGE){await originalGo(page);if(t===visit&&state.page==='dashboard'&&!isCoach()&&state.team?.id&&state.parentPlayerId)void reminder(context(),t);return;}
+    if(!state.team?.id||!state.user?.id||!state.identity)return;
+    const c=context();state.page=PAGE;renderNav();$('#pageTitle').textContent='Équipements';$('#pageSubtitle').textContent=c.coach?'Suivi des tailles et commande':'Choix de la taille de votre enfant';$('#sidebar').classList.remove('open');
+    $('#content').innerHTML='<div class="panel muted">Chargement des équipements…</div>';
+    try{await (c.coach?coachPage(c,t):parentPage(c,t));}catch(err){showError(err,c,t);}
+  };
+})();
+  </script>
+</body>
+</html>
