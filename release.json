@@ -1,14 +1,14 @@
 {
-  "build": "v48",
-  "published_at": "2026-12-12T14:30:00+01:00",
+  "build": "v49",
+  "published_at": "2026-12-12T14:29:48+01:00",
   "roles": {
     "coach": {
       "version": 21,
       "message": "Nouvelle rubrique Équipements : suivi des tailles, export et clôture des commandes."
     },
     "parent": {
-      "version": 17,
-      "message": "Le repas Pasta a été retiré de votre espace. La rubrique Équipements permet de renseigner la taille de la doudoune."
+      "version": 18,
+      "message": "Équipements : seules les tailles enfant sont proposées, avec un conseil pour choisir une taille adaptée à la saison prochaine. Le repas Pasta reste retiré."
     }
   }
 }

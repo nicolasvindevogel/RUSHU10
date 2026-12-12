@@ -171,16 +171,16 @@
     fail(error);return data;
   }
   async function save(c,pid,size){
-    if(!SIZES.includes(size))throw new Error('Choisissez une taille valide.');
+    if(!(c.coach?SIZES:CHILD).includes(size))throw new Error('Choisissez une taille valide.');
     if(!c.coach&&pid!==c.player)throw new Error('Accès non autorisé.');
     const {data,error}=await sb.from('jacket_sizes').upsert({player_id:pid,team_id:c.team,size,updated_at:new Date().toISOString()},{onConflict:'player_id'}).select('player_id,size').single();
     fail(error);if(!data||data.size!==size)throw new Error('Enregistrement non confirmé.');
   }
   const labelSize=s=>CHILD.includes(s)?s+' cm':s+' adulte';
   const name=p=>[p?.first_name,p?.last_name].filter(Boolean).join(' ');
-  function choices(selected,disabled=false){
+  function choices(selected,disabled=false,allowAdult=true){
     const group=(arr)=>'<div class="r47-size-grid">'+arr.map(s=>`<label><input type="radio" name="r47Size" value="${s}" ${s===selected?'checked':''} ${disabled?'disabled':''} required><span>${s}</span></label>`).join('')+'</div>';
-    return '<strong>Tailles enfant (cm)</strong>'+group(CHILD)+'<details '+(ADULT.includes(selected)?'open':'')+'><summary>Tailles adultes si nécessaire</summary>'+group(ADULT)+'</details>';
+    return '<strong>Tailles enfant (cm)</strong>'+group(CHILD)+(allowAdult?'<details '+(ADULT.includes(selected)?'open':'')+'><summary>Tailles adultes si nécessaire</summary>'+group(ADULT)+'</details>':'');
   }
   function showError(err,c,t){if(!valid(c,t))return;$('#content').innerHTML=`<div class="notice warning">${esc(err.message||err)}<br><button class="btn secondary" id="r47Retry">Réessayer</button></div>`;$('#r47Retry').onclick=()=>go(PAGE);}
   async function parentPage(c,t){
@@ -192,12 +192,12 @@
       <div class="panel stack"><h3>${esc(player?.first_name||'Votre enfant')}</h3><p class="muted">JAKO 7210-800 · Noir · Prénom, logo du club et sponsors.</p>
       ${r?`<div class="notice"><strong>✓ Taille enregistrée : ${esc(labelSize(r.size))}</strong></div>`:'<div class="notice warning">Taille à renseigner.</div>'}
       ${!open?'<div class="notice">La commande est clôturée. Pour une modification, contactez un coach.</div>':''}
-      <form id="r47ParentForm" class="stack"><h4>Choisissez la taille</h4>${choices(r?.size,!open)}
+      <form id="r47ParentForm" class="stack"><h4>Choisissez la taille</h4><div class="notice"><strong>💡 Notre conseil</strong><br>Nous vous conseillons de choisir une taille au-dessus de celle que porte actuellement votre enfant, afin qu’il puisse encore profiter de sa doudoune la saison prochaine.</div>${choices(r?.size,!open,false)}
       ${open?'<button class="btn primary full" type="submit">'+(r?'Modifier ma taille':'Valider ma taille')+'</button>':''}</form>
       <p class="muted">Une seule réponse par enfant. Les tailles peuvent être modifiées jusqu’à la clôture de la commande.</p></div></div>`;
     if(open)$('#r47ParentForm').onsubmit=async e=>{
       e.preventDefault();const btn=e.submitter;const size=new FormData(e.currentTarget).get('r47Size');
-      if(!SIZES.includes(size))return toast('Choisissez une taille.',false);
+      if(!CHILD.includes(size))return toast('Choisissez une taille enfant.',false);
       setBusy(btn,true);
       try{await save(c,c.player,size);if(valid(c,t)){toast('Taille enregistrée !');await parentPage(c,t);}}
       catch(err){if(valid(c,t))toast(err.message,false);}finally{setBusy(btn,false);}
