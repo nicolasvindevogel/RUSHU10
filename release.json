@@ -1,14 +1,14 @@
 {
-  "build": "v46",
-  "published_at": "2026-11-11T11:25:00+01:00",
+  "build": "v48",
+  "published_at": "2026-12-12T14:30:00+01:00",
   "roles": {
     "coach": {
-      "version": 20,
-      "message": "Les compositions signalent maintenant les joueurs déjà sélectionnés dans l'autre match du même jour."
+      "version": 21,
+      "message": "Nouvelle rubrique Équipements : suivi des tailles, export et clôture des commandes."
     },
     "parent": {
-      "version": 15,
-      "message": "Quand les équipes A et B jouent le même jour, les parents ne répondent plus qu'une seule fois pour le match."
+      "version": 17,
+      "message": "Le repas Pasta a été retiré de votre espace. La rubrique Équipements permet de renseigner la taille de la doudoune."
     }
   }
 }
